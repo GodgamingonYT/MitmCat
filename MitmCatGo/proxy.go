@@ -904,12 +904,19 @@ func (p *proxy) serveHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	targetHost := r.Host
+	if targetHost == "" {
+		targetHost = host
+	}
+	if rewriteTarget, ok := yuukiRewriteTarget(host); ok {
+		logf("rewrite %s -> %s (path=%s)", host, rewriteTarget, r.URL.RequestURI())
+		scheme = "https"
+		targetHost = rewriteTarget
+	}
+
 	outURL := *r.URL
 	outURL.Scheme = scheme
-	outURL.Host = r.Host
-	if outURL.Host == "" {
-		outURL.Host = host
-	}
+	outURL.Host = targetHost
 
 	outReq, err := http.NewRequestWithContext(r.Context(), r.Method, outURL.String(), outBody)
 	if err != nil {
